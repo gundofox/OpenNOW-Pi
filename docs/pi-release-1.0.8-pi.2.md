@@ -21,5 +21,17 @@ algorithm changes in this release. Package revision increments to pi.2.
 See [packaging instructions](../opennow-qt/packaging/pi/README.md) for
 the launcher-only verified respin from pi.1 and the full source rebuild.
 The pi.2 package upgrade, normal menu launch and gameplay retest passed
-on the clean Raspberry Pi OS installation. Fresh-machine source rebuild
-qualification remains pending.
+on the clean Raspberry Pi OS installation. Fresh-machine source rebuild qualification passed.
+
+## Source recovery qualification
+
+Successfully restored the development environment on a fresh
+Raspberry Pi OS Trixie installation using only the published
+GitHub repository. SDL3, the Rust core, native streamer and
+Qt application were rebuilt successfully.
+
+All package verification and manual gameplay tests passed.
+The Git working tree remained clean after compilation.
+
+Rebuilt package SHA-256:
+b26950276125c94f0098d3a526e11039dc469c99d4d3d6c0f096cdc912cd63ff
