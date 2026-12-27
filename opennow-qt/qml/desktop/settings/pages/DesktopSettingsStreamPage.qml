@@ -109,6 +109,61 @@ Column {
             onSelected: value => page.settingsScreen.setChoice("colorQuality", value)
         }
     }
+    DesktopSettingsPanel {
+        id: piPanel
+        objectName: "piPerformancePanel"
+        visible: Qt.platform.os === "linux"
+        width: parent.width; paperStyle: true
+        readonly property var performance: AppController.piPerformance
+        function profileLabel(profile) {
+            return profile === "pi" ? qsTr("Pi optimised")
+                : profile === "custom" ? qsTr("Custom") : qsTr("Standard")
+        }
+        DesktopSettingsSection { text: qsTr("PI PERFORMANCE (EXPERIMENTAL)") }
+        DesktopSettingsRow {
+            width: parent.width; paperStyle: true; glyph: "speed"
+            title: qsTr("Performance profile: %1").arg(piPanel.profileLabel(piPanel.performance.savedProfile))
+            description: qsTr("Requested this launch: %1. Settings are saved locally; fully quit and reopen OpenNOW to apply changes.").arg(piPanel.profileLabel(piPanel.performance.activeProfile))
+                + (piPanel.performance.restartRequired ? " " + qsTr("Restart required.") : "")
+                + (piPanel.performance.hasOverrides ? " " + qsTr("External launch flags take precedence over saved preferences.") : "")
+                + (piPanel.performance.error ? " " + piPanel.performance.error : "")
+            DesktopSettingsSegmented {
+                objectName: "piPerformancePreset"
+                optionObjectNamePrefix: "piPreset-"
+                options: [{label:qsTr("Standard"), value:"standard"},
+                    {label:qsTr("Pi optimised"), value:"pi"}]
+                optionWidth: 110
+                selectedIndex: options.findIndex(item => item.value === piPanel.performance.savedProfile)
+                onSelected: (index,item) => AppController.setPiPerformancePreset(item.value)
+            }
+        }
+        Repeater {
+            model: [
+                {key:"waylandMouse", title:qsTr("Accelerated Wayland mouse input"),
+                    detail:qsTr("Use the compositor’s desktop motion curve instead of raw relative motion. Wayland only; sensitivity may change.")},
+                {key:"opaqueWindow", title:qsTr("Opaque application window"),
+                    detail:qsTr("Request an opaque Qt window to reduce potential compositor overhead.")},
+                {key:"fastSdr", title:qsTr("Optimised SDR rendering"),
+                    detail:qsTr("Simplify eligible 8-bit SDR Vulkan rendering without lowering stream resolution. Minor colour rounding or dithering differences are possible.")},
+                {key:"opaqueVideo", title:qsTr("Opaque video rendering"),
+                    detail:qsTr("Skip blending only for eligible fully opaque video; unsupported formats retain the standard pipeline.")}
+            ]
+            delegate: DesktopSettingsRow {
+                required property var modelData
+                width: parent.width; paperStyle: true; glyph: "chip"
+                title: modelData.title
+                description: modelData.detail
+                    + (piPanel.performance.overrides[modelData.key]
+                       ? " " + qsTr("Launch override: %1.").arg(piPanel.performance.activeFlags[modelData.key] ? qsTr("On") : qsTr("Off")) : "")
+                DesktopSettingsToggle {
+                    objectName: "piOption-" + modelData.key
+                    Accessible.name: modelData.title
+                    checked: piPanel.performance.savedFlags[modelData.key] === true
+                    onValueChangedByUser: value => AppController.setPiPerformanceOption(modelData.key, value)
+                }
+            }
+        }
+    }
     DesktopSettingsDlssOverrides {
         width: parent.width
         settingsScreen: page.settingsScreen

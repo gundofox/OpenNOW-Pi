@@ -8,6 +8,7 @@
 #include <QString>
 #include <QStringList>
 #include <QVector>
+#include <QVariantMap>
 #include <QWindow>
 
 #include <functional>
@@ -16,6 +17,7 @@ class AppController final : public QObject
 {
     Q_OBJECT
     Q_PROPERTY(QString route READ route NOTIFY routeChanged)
+    Q_PROPERTY(QVariantMap piPerformance READ piPerformance NOTIFY piPerformanceChanged)
     Q_PROPERTY(QString backRoute READ backRoute NOTIFY routeChanged)
     Q_PROPERTY(QString overlay READ overlay NOTIFY overlayChanged)
     Q_PROPERTY(bool reducedMotion READ reducedMotion WRITE setReducedMotion NOTIFY reducedMotionChanged)
@@ -37,6 +39,10 @@ public:
     [[nodiscard]] bool consoleLaunchInputDraining() const { return m_consoleLaunchInputDraining; }
     void setConsoleLaunchInputBlocked(bool blocked);
     void setConsoleLaunchInputDraining(bool draining);
+
+    [[nodiscard]] QVariantMap piPerformance() const;
+    Q_INVOKABLE bool setPiPerformancePreset(const QString &preset);
+    Q_INVOKABLE bool setPiPerformanceOption(const QString &key, bool enabled);
 
     Q_INVOKABLE bool navigate(const QString &route);
     Q_INVOKABLE bool navigateFromLastPrimary(const QString &route);
@@ -86,6 +92,7 @@ public slots:
 signals:
     void streamScreenshotSaved(const QString &path);
     void routeChanged();
+    void piPerformanceChanged();
     void overlayChanged();
     void reducedMotionChanged();
     void controllerCountChanged();
@@ -99,11 +106,14 @@ signals:
     void directLaunchRequested(const QString &appId, const QString &title);
 
 private:
+    bool savePiPerformance(unsigned mask);
     bool applyOverlay(const QString &overlay);
     static const QStringList &routes();
     static const QStringList &primaryRoutes();
     static const QStringList &overlays();
 
+    unsigned m_piPerformanceSaved = 0;
+    QString m_piPerformanceError;
     QString m_route;
     QString m_overlay;
     bool m_reducedMotion = false;

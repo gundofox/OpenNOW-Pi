@@ -1,6 +1,7 @@
 #include "app/AppController.h"
 #include "app/ApplicationIcon.h"
 #include "app/platform/GraphicsDeviceSelection.h"
+#include "app/platform/PiPerformanceSettings.h"
 #include "app/platform/WindowTheme.h"
 #include "acceptance/AcceptanceSession.h"
 #include "app/ApplicationStartup.h"
@@ -127,6 +128,7 @@ static int runApplicationSession(int argc, char *argv[], QString &restartExecuta
 #ifdef Q_OS_WIN
     QQuickWindow::setDefaultAlphaBuffer(false);
 #elif defined(Q_OS_LINUX)
+    PiPerformanceSettings::initialize();
     // The main QML window already has an opaque black background. Test whether
     // requesting an opaque window helps the Wayland compositor's present path.
     // This is independent of the video material's blend state.
@@ -527,7 +529,18 @@ int runApplication(int argc, char *argv[])
     const auto exitCode = runApplicationSession(argc, argv, restartExecutable);
     if (restartExecutable.isEmpty())
         return exitCode;
-    if (!QProcess::startDetached(restartExecutable, {}, QFileInfo(restartExecutable).absolutePath())) {
+#ifdef Q_OS_LINUX
+    QProcess restart;
+    restart.setProgram(restartExecutable);
+    restart.setWorkingDirectory(QFileInfo(restartExecutable).absolutePath());
+    auto restartEnvironment = QProcessEnvironment::systemEnvironment();
+    PiPerformanceSettings::stripInjected(restartEnvironment);
+    restart.setProcessEnvironment(restartEnvironment);
+    const bool restarted = restart.startDetached();
+#else
+    const bool restarted = QProcess::startDetached(restartExecutable, {}, QFileInfo(restartExecutable).absolutePath());
+#endif
+    if (!restarted) {
         qCritical("Could not restart OpenNOW. Reopen the application to continue setup.");
         return EXIT_FAILURE;
     }

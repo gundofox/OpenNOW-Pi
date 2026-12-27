@@ -40,7 +40,10 @@ FocusScope {
         {name:qsTr("Network"), icon:"settings-network.svg", color:Theme.coral},
         {name:qsTr("Themes"), icon:"settings-themes.svg", color:Theme.face},
         {name:qsTr("Advanced"), icon:"settings-advanced.svg", color:"#252A35"},
-        {name:qsTr("Recording"), icon:"settings-video.svg", color:Theme.coral}
+        {name:qsTr("Recording"), icon:"settings-video.svg", color:Theme.coral},
+        ...(Qt.platform.os === "linux" ? [
+            {name:qsTr("Pi performance"), icon:"settings-advanced.svg", color:Theme.mint}
+        ] : [])
     ]
     DesktopSettingsShortcutBinding { id: shortcutBinding }
 
@@ -193,8 +196,42 @@ FocusScope {
         })
     }
 
+    function piProfileLabel(profile) {
+        return profile === "pi" ? qsTr("Pi optimised")
+            : profile === "custom" ? qsTr("Custom") : qsTr("Standard")
+    }
+
+    function piPerformanceRows() {
+        const p = AppController.piPerformance
+        const status = qsTr("Requested this launch: %1. Fully quit and reopen OpenNOW to apply saved changes.").arg(piProfileLabel(p.activeProfile))
+            + (p.restartRequired ? " " + qsTr("Restart required.") : "")
+        return [
+            {t:qsTr("Saved performance profile"), d:status, v:piProfileLabel(p.savedProfile), info:true},
+            ...(p.hasOverrides ? [{t:qsTr("External launch flags"), d:qsTr("Launch overrides take precedence over saved preferences."), info:true}] : []),
+            ...(p.error ? [{t:qsTr("Pi preferences"), d:p.error, info:true}] : []),
+            {t:qsTr("Standard"), d:qsTr("Restore the original rendering and mouse behaviour."), key:"pi-standard",
+                v:p.savedProfile === "standard" ? qsTr("Selected") : qsTr("Apply"), action:"pi-profile", piPreset:"standard"},
+            {t:qsTr("Pi optimised"), d:qsTr("Enable all four experimental performance options."), key:"pi-optimised",
+                v:p.savedProfile === "pi" ? qsTr("Selected") : qsTr("Apply"), action:"pi-profile", piPreset:"pi"},
+            ...[
+                {key:"waylandMouse", title:qsTr("Accelerated Wayland mouse input"), detail:qsTr("Use the desktop motion curve (Wayland only).")},
+                {key:"opaqueWindow", title:qsTr("Opaque application window"), detail:qsTr("Request an opaque Qt window.")},
+                {key:"fastSdr", title:qsTr("Optimised SDR rendering"), detail:qsTr("Simplify eligible SDR Vulkan rendering. Minor dithering differences possible.")},
+                {key:"opaqueVideo", title:qsTr("Opaque video rendering"), detail:qsTr("Skip unnecessary blending on eligible opaque video.")}
+            ].map(item => ({
+                t:item.title, d:item.detail + (p.overrides[item.key]
+                    ? " " + qsTr("Launch override: %1.").arg(p.activeFlags[item.key] ? qsTr("On") : qsTr("Off")) : ""),
+                key:"pi-" + item.key, piKey:item.key, action:"pi-option",
+                control:"toggle", toggleState:p.savedFlags[item.key] === true,
+                v:p.savedFlags[item.key] ? qsTr("On") : qsTr("Off")
+            }))
+        ]
+    }
+
     function sectionRows() {
         const settings = ShellStore.settings || ({})
+        if (root.selectedSection === 8 && Qt.platform.os === "linux")
+            return piPerformanceRows()
         if (root.selectedSection === 0) {
             const user = ShellStore.authSession && ShellStore.authSession.user ? ShellStore.authSession.user : ({})
             const accountName = String(user.displayName || qsTr("OpenNOW profile"))
@@ -401,7 +438,9 @@ FocusScope {
             choice("Updates", qsTr("OpenNOW %1 · signed update feed").arg(ShellStore.updaterState.currentVersion || ""), "updateChannel", ["stable","nightly"], ["Stable","Nightly"], "segments"),
             toggle(qsTr("Automatically check for updates"), qsTr("Check every six hours while no streaming session is active."), "autoCheckForUpdates"),
             toggle(qsTr("Automatically download updates"), qsTr("Download verified updates while idle. Installation always requires your confirmation."), "autoDownloadUpdates"),
-            {t:"Reset all settings", d:"Keeps your account and My games", v:"Reset to defaults", action:"reset", danger:true}
+            {t:"Reset all settings", d:qsTr("Keeps your account and My games")
+                + (Qt.platform.os === "linux" ? " " + qsTr("Choose Standard in Pi performance to reset device-local performance preferences.") : ""),
+                v:"Reset to defaults", action:"reset", danger:true}
         ]
     }
 
@@ -588,6 +627,10 @@ FocusScope {
             ShellStore.settingsOwnerState.ensureGameLanguages(true)
         } else if (row.route) {
             AppController.navigate(row.route)
+        } else if (row.action === "pi-profile") {
+            AppController.setPiPerformancePreset(row.piPreset)
+        } else if (row.action === "pi-option") {
+            AppController.setPiPerformanceOption(row.piKey, !row.toggleState)
         } else if (row.toggle) {
             ShellStore.setSetting(row.key, row.toggleState !== undefined ? !row.toggleState : !Boolean(ShellStore.settings[row.key]))
         } else if (row.values) {

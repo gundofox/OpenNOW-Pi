@@ -1,4 +1,5 @@
 #include "app/AppController.h"
+#include "app/platform/PiPerformanceSettings.h"
 #include "media/MediaPaths.h"
 
 #include <algorithm>
@@ -32,8 +33,65 @@ using namespace Qt::StringLiterals;
 
 AppController::AppController(QObject *parent)
     : QObject(parent)
+    , m_piPerformanceSaved(PiPerformanceSettings::state().saved)
     , m_route(u"home"_s)
 {
+    const auto &launch = PiPerformanceSettings::state();
+    if (!launch.readOk)
+        m_piPerformanceError = tr("Could not read Pi preferences. Standard settings were used.");
+    else if (!launch.applyOk)
+        m_piPerformanceError = tr("Some Pi preferences could not be applied at startup.");
+}
+
+QVariantMap AppController::piPerformance() const
+{
+    using namespace PiPerformanceOptions;
+    const auto &launch = PiPerformanceSettings::state();
+    QVariantMap savedFlags, activeFlags, overrides;
+    for (const auto &item : Definitions) {
+        const auto key = QString::fromLatin1(item.key);
+        savedFlags.insert(key, bool(m_piPerformanceSaved & item.flag));
+        activeFlags.insert(key, bool(launch.active & item.flag));
+        overrides.insert(key, bool(launch.overrides & item.flag));
+    }
+    const auto next = effective(m_piPerformanceSaved, launch.overrides, launch.active);
+    return {{u"available"_s, PiPerformanceSettings::available()},
+            {u"savedProfile"_s, QString::fromLatin1(profile(m_piPerformanceSaved))},
+            {u"activeProfile"_s, QString::fromLatin1(profile(launch.active))},
+            {u"savedFlags"_s, savedFlags}, {u"activeFlags"_s, activeFlags},
+            {u"overrides"_s, overrides}, {u"hasOverrides"_s, launch.overrides != 0},
+            {u"restartRequired"_s, next != launch.active},
+            {u"error"_s, m_piPerformanceError}};
+}
+
+bool AppController::savePiPerformance(unsigned mask)
+{
+    if (!PiPerformanceSettings::available() || !PiPerformanceOptions::validMask(mask))
+        return false;
+    if (!PiPerformanceSettings::write(mask)) {
+        m_piPerformanceError = tr("Could not save Pi preferences. Check that your configuration directory is writable.");
+        emit piPerformanceChanged();
+        return false;
+    }
+    m_piPerformanceSaved = mask;
+    m_piPerformanceError.clear();
+    emit piPerformanceChanged();
+    return true;
+}
+
+bool AppController::setPiPerformancePreset(const QString &preset)
+{
+    if (preset == u"standard"_s) return savePiPerformance(0);
+    if (preset == u"pi"_s) return savePiPerformance(PiPerformanceOptions::All);
+    return false;
+}
+
+bool AppController::setPiPerformanceOption(const QString &key, bool enabled)
+{
+    const auto encoded = key.toLatin1();
+    const auto *item = PiPerformanceOptions::definition(encoded.constData());
+    return item && savePiPerformance(PiPerformanceOptions::changed(
+        m_piPerformanceSaved, item->flag, enabled));
 }
 
 int AppController::screenDpi(QWindow *window) const

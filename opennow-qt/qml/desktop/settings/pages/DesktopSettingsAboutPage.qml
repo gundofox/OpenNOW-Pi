@@ -81,6 +81,7 @@ Column {
         DesktopSettingsRow {
             width: parent.width; paperStyle: true; glyph: "sliders"; title: qsTr("Reset all settings")
             description: page.confirmReset ? qsTr("This resets all OpenNOW preferences. Continue?") : qsTr("Restore OpenNOW preferences to their defaults")
+                + (Qt.platform.os === "linux" ? " " + qsTr("Pi performance preferences are device-local; choose Standard in Stream settings to reset them.") : "")
             showDivider: false
             DesktopSettingsButton { visible: page.confirmReset; text: qsTr("Cancel"); onClicked: page.confirmReset = false }
             DesktopSettingsButton { text: page.confirmReset ? qsTr("Confirm reset") : qsTr("Reset"); danger: true; onClicked: { if (page.confirmReset) { ShellStore.resetSettings(); page.confirmReset = false } else page.confirmReset = true } }
