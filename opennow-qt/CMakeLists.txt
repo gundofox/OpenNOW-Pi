@@ -65,6 +65,18 @@ include(cmake/Sources.cmake)
 
 include(cmake/Resources.cmake)
 
+# Experimental Pi SDR path. Its shaders are separate from the standard video
+# resources: the normal renderer and the existing shader tests stay unchanged.
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    qt6_add_shaders(opennow-qt "opennow_pi_render03_shaders"
+        PREFIX "/opennow"
+        BASE "${CMAKE_CURRENT_SOURCE_DIR}"
+        FILES
+            shaders/streamvideo_pi_sdr.vert
+            shaders/streamvideo_pi_sdr.frag
+    )
+endif()
+
 if(WIN32 OR APPLE)
     set(OPENNOW_EXECUTABLE_NAME "OpenNOW")
 else()

@@ -1,3 +1,4 @@
+#include "streaming/PiDiagnostics.h"
 #include "streaming/NativeStreamRuntime.h"
 
 #include "diagnostics/DiagnosticsPaths.h"
@@ -801,8 +802,12 @@ OpenNowStreamerStatus NativeStreamRuntime::acquireFrame(
     *info = {};
     *frame = nullptr;
     const std::shared_lock lock(d->handleMutex);
-    return d->handle && d->api.acquireLatestFrame
+    PiDiagnostics::Timer timing(PiDiagnostics::AcquireUs);
+    const auto status = d->handle && d->api.acquireLatestFrame
         ? d->api.acquireLatestFrame(d->handle, frame, info) : OPENNOW_STREAMER_CLOSED;
+    PiDiagnostics::add(status == OPENNOW_STREAMER_OK && *frame
+        ? PiDiagnostics::AcquireOk : PiDiagnostics::AcquireMiss);
+    return status;
 }
 
 OpenNowStreamerStatus NativeStreamRuntime::recordFrame(OpenNowStreamerFrame *frame,
@@ -814,7 +819,10 @@ OpenNowStreamerStatus NativeStreamRuntime::recordFrame(OpenNowStreamerFrame *fra
     const std::shared_lock lock(d->handleMutex);
     if (!d->handle || !d->api.recordFrame) return OPENNOW_STREAMER_CLOSED;
     const auto generation = presentationGeneration();
+    PiDiagnostics::Timer timing(PiDiagnostics::RecordUs);
     const auto status = d->api.recordFrame(d->handle, frame, &command, recorded);
+    PiDiagnostics::add(status == OPENNOW_STREAMER_OK
+        ? PiDiagnostics::RecordOk : PiDiagnostics::RecordMiss);
     if (status == OPENNOW_STREAMER_OK) {
         if (info->presentation_time_ns != recorded->presentation_time_ns) {
             const auto acquired = *info;
@@ -882,9 +890,13 @@ OpenNowStreamerStatus NativeStreamRuntime::submitMouseRelative(std::int16_t delt
                                                                std::int16_t deltaY)
 {
     const std::shared_lock lock(d->handleMutex);
-    return d->handle && d->api.submitMouseRelative
+    PiDiagnostics::Timer timing(PiDiagnostics::RelativeUs);
+    PiDiagnostics::add(PiDiagnostics::RelativeCalls);
+    const auto status = d->handle && d->api.submitMouseRelative
         ? d->api.submitMouseRelative(d->handle, deltaX, deltaY)
         : OPENNOW_STREAMER_CLOSED;
+    if (status != OPENNOW_STREAMER_OK) PiDiagnostics::add(PiDiagnostics::InputErrors);
+    return status;
 }
 
 OpenNowStreamerStatus NativeStreamRuntime::submitText(const QByteArray &text)
@@ -904,9 +916,13 @@ OpenNowStreamerStatus NativeStreamRuntime::submitMouseAbsolute(
     std::uint16_t x, std::uint16_t y, std::uint16_t width, std::uint16_t height)
 {
     const std::shared_lock lock(d->handleMutex);
-    return d->handle && d->api.submitMouseAbsolute
+    PiDiagnostics::Timer timing(PiDiagnostics::AbsoluteUs);
+    PiDiagnostics::add(PiDiagnostics::AbsoluteCalls);
+    const auto status = d->handle && d->api.submitMouseAbsolute
         ? d->api.submitMouseAbsolute(d->handle, x, y, width, height)
         : OPENNOW_STREAMER_CLOSED;
+    if (status != OPENNOW_STREAMER_OK) PiDiagnostics::add(PiDiagnostics::InputErrors);
+    return status;
 }
 
 OpenNowStreamerStatus NativeStreamRuntime::submitMouseButton(std::uint8_t button,
@@ -1158,6 +1174,8 @@ void NativeStreamRuntime::enqueueFrameAvailable(CallbackState *state)
     {
         const std::lock_guard lock(state->mutex);
         if (!state->accepting) return;
+        PiDiagnostics::add(PiDiagnostics::Notify);
+        if (state->framePending) PiDiagnostics::add(PiDiagnostics::NotifyCoalesced);
         state->framePending = true;
         if (!state->drainScheduled) {
             state->drainScheduled = true;
@@ -1221,6 +1239,7 @@ void NativeStreamRuntime::drainCallbacks(const std::shared_ptr<CallbackState> &s
         if (!current()) return;
     }
     if (framePending) {
+        PiDiagnostics::add(PiDiagnostics::GuiNotify);
         if (!d->firstNotification) {
             handshakeLog(u"first frame notification delivered to Qt GUI (not yet presentation)"_s);
             d->firstNotification = true;

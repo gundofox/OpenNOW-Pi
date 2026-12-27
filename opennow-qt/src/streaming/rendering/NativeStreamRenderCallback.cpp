@@ -1,3 +1,4 @@
+#include "streaming/PiDiagnostics.h"
 #include "streaming/rendering/NativeStreamRenderCallback.h"
 #include "streaming/rendering/HdrOutput.h"
 
@@ -155,6 +156,8 @@ public:
 
     void prepareFrame(QRhiCommandBuffer *commandBuffer) override
     {
+        PiDiagnostics::Timer timing(PiDiagnostics::PrepareUs);
+        PiDiagnostics::add(PiDiagnostics::Prepare);
         m_renderStartNs = WindowsPresentationObserver::clockNs();
         prepareNativeFrame(commandBuffer);
         if (!m_runtime || !m_runtime->presentationAllowed()
@@ -672,6 +675,9 @@ public:
             m_runtime->submitPresentationSample(sample);
         }
         const int kind = m_submittedKind.exchange(0);
+        PiDiagnostics::add(PiDiagnostics::AllSwaps);
+        if (kind == 1) PiDiagnostics::sourceSwap();
+        if (kind == 2) PiDiagnostics::add(PiDiagnostics::GeneratedSwaps);
         if (kind) {
             ++m_outputCount;
             m_swapTimings.markSwap(clockNs());
@@ -735,6 +741,8 @@ public:
         m_textures.render(commandBuffer, m_stencil, m_stencilReference);
         if (m_outputDirty) {
             m_submittedKind.store(m_outputKind);
+            if (m_outputKind == 1) PiDiagnostics::add(PiDiagnostics::SourceSubmitted);
+            if (m_outputKind == 2) PiDiagnostics::add(PiDiagnostics::GeneratedSubmitted);
             m_outputDirty = false;
             if (m_outputKind == 1) {
                 m_swapTimings.markSubmit(clockNs());

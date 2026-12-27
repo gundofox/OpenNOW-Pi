@@ -1,8 +1,10 @@
 #pragma once
 
 #include "streaming/rendering/StreamFsrUpscaler.h"
+#include "streaming/rendering/PiRenderOptions.h"
 
 #include <QFile>
+#include <QDebug>
 #include <QMatrix4x4>
 #include <QRectF>
 #include <rhi/qrhi.h>
@@ -23,8 +25,10 @@ public:
     {
         if (m_rhi != rhi) release();
         const auto format = target->renderPassDescriptor()->serializedFormat();
-        if (m_passFormat != format || m_sampleCount != target->sampleCount())
+        if (m_passFormat != format || m_sampleCount != target->sampleCount()) {
             for (auto &pipeline : m_pipelines) pipeline.reset();
+            m_experimentalAttempted.fill(false);
+        }
         m_rhi = rhi;
         m_target = target;
         m_passFormat = format;
@@ -224,11 +228,36 @@ public:
 
     void render(QRhiCommandBuffer *cb, bool stencil, int reference)
     {
-        auto *pipeline = m_pipelines[stencil ? 1 : 0].get();
         auto *bindings = m_fsrBinding ? m_fsrBinding.get()
                          : m_externalSlot >= 0 ? m_external[m_externalSlot].bindings.get()
                                            : m_imports[m_currentSlot].bindings.get();
-        if (!pipeline || !bindings) return;
+        if (!bindings) return;
+        const auto &options = PiRenderOptions::environment();
+        std::size_t variant = stencil ? PiRenderOptions::Stencil : 0;
+        if (options.fastSdr || options.opaque) {
+            const PiRenderOptions::State state{
+                m_rhi && m_rhi->backend() == QRhi::Vulkan,
+                m_composition[28] == 0.0f,
+                m_outputBits == 8 && m_composition[29] == 0.0f,
+                m_imports[m_currentSlot].format == QRhiTexture::RGBA8,
+                m_externalSlot < 0 && !m_fsrBinding,
+                m_sampleCount == 1,
+                m_composition[24] == 1.0f
+            };
+            const auto desired = PiRenderOptions::requested(options, state, stencil);
+            variant = PiRenderOptions::withFallback(desired, bool(m_pipelines[desired]));
+            const int mode = int(variant & ~PiRenderOptions::Stencil);
+            if (mode != m_lastLoggedMode) {
+                m_lastLoggedMode = mode;
+                qInfo("pi-diag render-path fast_sdr=%d opaque=%d eligible=%d requested_fast=%d requested_opaque=%d texture_rgba8=%d output_bits=%d",
+                      int(bool(variant & PiRenderOptions::FastSdr)),
+                      int(bool(variant & PiRenderOptions::Opaque)),
+                      int(PiRenderOptions::eligible(state)), int(options.fastSdr), int(options.opaque),
+                      int(state.rgba8Source), m_outputBits);
+            }
+        }
+        auto *pipeline = m_pipelines[variant].get();
+        if (!pipeline) return;
         cb->setGraphicsPipeline(pipeline);
         cb->setShaderResources(bindings);
         if (stencil) cb->setStencilRef(reference);
@@ -238,6 +267,8 @@ public:
     void release()
     {
         for (auto &pipeline : m_pipelines) pipeline.reset();
+        m_experimentalAttempted.fill(false);
+        m_lastLoggedMode = -1;
         clearFrames();
         m_uniforms.reset();
         m_sampler.reset();
@@ -289,9 +320,26 @@ private:
             m_importFailure = QStringLiteral("shader");
             return;
         }
+        const auto &options = PiRenderOptions::environment();
+        const bool vulkan = m_rhi->backend() == QRhi::Vulkan;
         for (size_t index = 0; index < m_pipelines.size(); ++index) {
+            if (!PiRenderOptions::buildVariant(index, options, vulkan)) continue;
             auto &pipeline = m_pipelines[index];
-            if (pipeline) continue;
+            const bool experimental = index > PiRenderOptions::Stencil;
+            if (pipeline || (experimental && m_experimentalAttempted[index])) continue;
+            QShader selectedVertex = vertex;
+            QShader selectedFragment = fragment;
+            if (experimental) m_experimentalAttempted[index] = true;
+            if (index & PiRenderOptions::FastSdr) {
+                static const QShader fastVertex = loadShader(":/opennow/shaders/streamvideo_pi_sdr.vert.qsb");
+                static const QShader fastFragment = loadShader(":/opennow/shaders/streamvideo_pi_sdr.frag.qsb");
+                if (!fastVertex.isValid() || !fastFragment.isValid()) {
+                    qWarning("pi-diag render-path SDR shaders unavailable; retaining standard composition");
+                    continue;
+                }
+                selectedVertex = fastVertex;
+                selectedFragment = fastFragment;
+            }
             pipeline.reset(m_rhi->newGraphicsPipeline());
             pipeline->setTopology(QRhiGraphicsPipeline::Triangles);
             pipeline->setFlags(QRhiGraphicsPipeline::UsesScissor | QRhiGraphicsPipeline::UsesStencilRef);
@@ -300,21 +348,24 @@ private:
             pipeline->setDepthOp(QRhiGraphicsPipeline::LessOrEqual);
             pipeline->setSampleCount(m_sampleCount);
             QRhiGraphicsPipeline::TargetBlend blend;
-            blend.enable = true;
+            blend.enable = !(index & PiRenderOptions::Opaque);
             pipeline->setTargetBlends({blend});
-            pipeline->setStencilTest(index == 1);
+            pipeline->setStencilTest(bool(index & PiRenderOptions::Stencil));
             QRhiGraphicsPipeline::StencilOpState stencil;
             stencil.compareOp = QRhiGraphicsPipeline::Equal;
             pipeline->setStencilFront(stencil);
             pipeline->setStencilBack(stencil);
             pipeline->setStencilWriteMask(0);
-            pipeline->setShaderStages({{QRhiShaderStage::Vertex, vertex},
-                                       {QRhiShaderStage::Fragment, fragment}});
+            pipeline->setShaderStages({{QRhiShaderStage::Vertex, selectedVertex},
+                                       {QRhiShaderStage::Fragment, selectedFragment}});
             pipeline->setShaderResourceBindings(m_imports[m_currentSlot].bindings.get());
             pipeline->setRenderPassDescriptor(m_target->renderPassDescriptor());
             if (!pipeline->create()) {
                 pipeline.reset();
-                m_importFailure = QStringLiteral("pipeline");
+                if (experimental)
+                    qWarning("pi-diag render-path optional pipeline %d unavailable; retaining standard composition", int(index));
+                else
+                    m_importFailure = QStringLiteral("pipeline");
             }
         }
     }
@@ -337,7 +388,9 @@ private:
     StreamFsrUpscaler m_fsr;
     std::unique_ptr<QRhiShaderResourceBindings> m_fsrBinding;
     quint64 m_fsrOutputId = 0;
-    std::array<std::unique_ptr<QRhiGraphicsPipeline>, 2> m_pipelines;
+    std::array<std::unique_ptr<QRhiGraphicsPipeline>, PiRenderOptions::PipelineCount> m_pipelines;
+    std::array<bool, PiRenderOptions::PipelineCount> m_experimentalAttempted{};
+    int m_lastLoggedMode = -1;
     std::unique_ptr<QRhiSampler> m_sampler;
     std::unique_ptr<QRhiBuffer> m_uniforms;
     std::array<float, 32> m_composition{};

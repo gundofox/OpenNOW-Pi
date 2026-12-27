@@ -7,6 +7,8 @@
 #include <QWindow>
 #include <algorithm>
 #include <cmath>
+#include <cstdlib>
+#include <cstring>
 #include <utility>
 
 #ifdef OPENNOW_WAYLAND_INPUT
@@ -28,6 +30,16 @@ struct WaylandPointerCapture::Private
     bool locked = false;
     bool ready = false;
 #ifdef OPENNOW_WAYLAND_INPUT
+    // Experimental, opt-in choice of the compositor's desktop motion curve.
+    // Keep the original unaccelerated path by default.
+    static bool flag(const char *name)
+    {
+        const char *value = std::getenv(name);
+        return value && std::strcmp(value, "1") == 0;
+    }
+
+    const bool acceleratedMotion = flag("OPENNOW_PI_WAYLAND_ACCELERATED_MOUSE");
+    const bool logMotionMode = acceleratedMotion || flag("OPENNOW_PI_DIAGNOSTICS");
     wl_registry *registry = nullptr;
     wl_callback *sync = nullptr;
     zwp_relative_pointer_manager_v1 *relativeManager = nullptr;
@@ -92,6 +104,8 @@ struct WaylandPointerCapture::Private
         auto *d = static_cast<Private *>(data);
         d->locked = true;
         d->remainder = {};
+        if (d->logMotionMode)
+            qInfo("pi-diag wayland-mouse accelerated=%d", int(d->acceleratedMotion));
         emit d->q->stateChanged();
     }
 
@@ -104,12 +118,14 @@ struct WaylandPointerCapture::Private
     }
 
     static void motion(void *data, zwp_relative_pointer_v1 *, uint32_t, uint32_t,
-                       wl_fixed_t, wl_fixed_t, wl_fixed_t dx, wl_fixed_t dy)
+                       wl_fixed_t dx, wl_fixed_t dy,
+                       wl_fixed_t dxUnaccelerated, wl_fixed_t dyUnaccelerated)
     {
         auto *d = static_cast<Private *>(data);
         if (!d->locked || !d->window || !d->window->isActive()) return;
         const auto delta = boundedDelta(d->remainder,
-            QPointF(wl_fixed_to_double(dx), wl_fixed_to_double(dy)));
+            QPointF(wl_fixed_to_double(d->acceleratedMotion ? dx : dxUnaccelerated),
+                    wl_fixed_to_double(d->acceleratedMotion ? dy : dyUnaccelerated)));
         if (!delta.isNull()) emit d->q->relativeMotion(qint16(delta.x()), qint16(delta.y()));
     }
 #endif

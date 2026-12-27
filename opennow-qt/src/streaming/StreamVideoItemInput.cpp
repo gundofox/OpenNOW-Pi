@@ -1,3 +1,4 @@
+#include "streaming/PiDiagnostics.h"
 #include "streaming/StreamVideoItem.h"
 
 #include "input/platform/WaylandPointerCapture.h"
@@ -1147,6 +1148,7 @@ void StreamVideoItem::setRelativeMouse(bool relative)
     // pressed, so close the old ownership epoch before enabling Raw Input.
     if (relative && !m_rawInputActive) releaseQtMouseButtons();
     m_relativeMouse = relative;
+    PiDiagnostics::modeChange(relative);
     if (relative) {
         if (m_captureActive && !WaylandPointerCapture::isWayland()
                 && !m_usesMacPointerCapture) {

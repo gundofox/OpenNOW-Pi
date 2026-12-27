@@ -440,7 +440,7 @@ impl GraphicsFramePublisher {
         frame: Arc<dyn GraphicsFrame>,
         decoded: bool,
     ) -> Result<GraphicsPublishOutcome, GraphicsRuntimeError> {
-        let outcome = {
+        let (outcome, diagnostic) = {
             let mut scene = lock_scene(&self.inner.scene);
             if scene.context.is_none() {
                 return Err(GraphicsRuntimeError::SceneGraphInactive);
@@ -455,13 +455,27 @@ impl GraphicsFramePublisher {
             if decoded {
                 self.inner.published_frames.fetch_add(1, Ordering::Relaxed);
             }
-            if replaced.is_some() {
+            let outcome = if replaced.is_some() {
                 GraphicsPublishOutcome::Replaced
             } else {
                 GraphicsPublishOutcome::Published
-            }
+            };
+            let epoch = scene.epoch;
+            let diagnostic = scene.pi_diagnostics.as_mut().and_then(|diag| {
+                diag.observe(epoch, decoded, outcome == GraphicsPublishOutcome::Replaced)
+            });
+            (outcome, diagnostic)
         };
         (self.inner.frame_available)();
+        if let Some((epoch, elapsed, published, replaced, decoded)) = diagnostic {
+            use std::io::Write;
+            // Ignore log write failures; never disrupt frame delivery.
+            let line = format!(
+                "pi-diag mailbox epoch={epoch} interval_ms={:.1} published={published} replaced={replaced} decoded={decoded}\n",
+                elapsed.as_secs_f64() * 1000.0
+            );
+            let _ = std::io::stderr().lock().write_all(line.as_bytes());
+        }
         Ok(outcome)
     }
 }
@@ -488,7 +502,10 @@ impl RenderThreadGraphics {
         frame_available: impl Fn() + Send + Sync + 'static,
     ) -> (Self, GraphicsFramePublisher) {
         let inner = Arc::new(GraphicsRuntimeInner {
-            scene: Mutex::new(SceneGraphState::default()),
+            scene: Mutex::new(SceneGraphState {
+                pi_diagnostics: PiMailboxDiagnostics::from_env(),
+                ..SceneGraphState::default()
+            }),
             frame_available: Box::new(frame_available),
             published_frames: AtomicU64::new(0),
         });
@@ -608,8 +625,62 @@ struct GraphicsRuntimeInner {
     published_frames: AtomicU64,
 }
 
+// Only allocated/updated when the diagnostic flag is explicitly set.
+struct PiMailboxDiagnostics {
+    start: std::time::Instant,
+    epoch: u64,
+    published: u64,
+    replaced: u64,
+    decoded: u64,
+}
+
+impl PiMailboxDiagnostics {
+    fn from_env() -> Option<Self> {
+        if std::env::var("OPENNOW_PI_DIAGNOSTICS").ok().as_deref() != Some("1") {
+            return None;
+        }
+        Some(Self {
+            start: std::time::Instant::now(),
+            epoch: 0,
+            published: 0,
+            replaced: 0,
+            decoded: 0,
+        })
+    }
+
+    fn observe(
+        &mut self,
+        epoch: u64,
+        decoded: bool,
+        replaced: bool,
+    ) -> Option<(u64, std::time::Duration, u64, u64, u64)> {
+        let now = std::time::Instant::now();
+        if self.epoch != epoch {
+            self.start = now;
+            self.epoch = epoch;
+            self.published = 0;
+            self.replaced = 0;
+            self.decoded = 0;
+        }
+        self.published += 1;
+        self.replaced += u64::from(replaced);
+        self.decoded += u64::from(decoded);
+        let elapsed = now.duration_since(self.start);
+        if elapsed.as_secs() == 0 {
+            return None;
+        }
+        let result = (epoch, elapsed, self.published, self.replaced, self.decoded);
+        self.start = now;
+        self.published = 0;
+        self.replaced = 0;
+        self.decoded = 0;
+        Some(result)
+    }
+}
+
 #[derive(Default)]
 struct SceneGraphState {
+    pi_diagnostics: Option<PiMailboxDiagnostics>,
     context: Option<GraphicsContext>,
     render_thread: Option<ThreadId>,
     epoch: u64,

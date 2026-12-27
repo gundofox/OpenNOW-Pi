@@ -126,6 +126,15 @@ static int runApplicationSession(int argc, char *argv[], QString &restartExecuta
     }
 #ifdef Q_OS_WIN
     QQuickWindow::setDefaultAlphaBuffer(false);
+#elif defined(Q_OS_LINUX)
+    // The main QML window already has an opaque black background. Test whether
+    // requesting an opaque window helps the Wayland compositor's present path.
+    // This is independent of the video material's blend state.
+    const bool piOpaqueWindow = qEnvironmentVariableIntValue("OPENNOW_PI_OPAQUE_WINDOW") == 1;
+    QQuickWindow::setDefaultAlphaBuffer(!piOpaqueWindow);
+    if (piOpaqueWindow)
+        qInfo("pi-diag opaque-window requested=1 default_alpha_buffer=%d",
+              int(QQuickWindow::hasDefaultAlphaBuffer()));
 #else
     QQuickWindow::setDefaultAlphaBuffer(true);
 #endif

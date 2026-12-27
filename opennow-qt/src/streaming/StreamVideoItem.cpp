@@ -1,3 +1,4 @@
+#include "streaming/PiDiagnostics.h"
 #include "streaming/StreamVideoItem.h"
 
 #include "input/platform/WaylandPointerCapture.h"
@@ -63,6 +64,16 @@ StreamVideoItem::StreamVideoItem(std::unique_ptr<MacPointerCapture> pointerCaptu
             this, &StreamVideoItem::frameGenerationStatsChanged);
     m_swapStatsTimer.setInterval(1000);
     connect(&m_swapStatsTimer, &QTimer::timeout, this, &StreamVideoItem::swapStatsChanged);
+    if (PiDiagnostics::enabled()) {
+        connect(&m_swapStatsTimer, &QTimer::timeout, this, [this] {
+            if (!isVisible() || !s_nativeRuntime || !s_nativeRuntime->streaming()
+                || !s_nativeRuntime->presentationAllowed()) return;
+            const auto progress = s_nativeRuntime->upstreamProgress();
+            PiDiagnostics::report(s_nativeRuntime->presentationGeneration(),
+                progress.decodeEpoch, progress.decodedOutputsTotal, progress.hasDecodeTimings,
+                m_relativeMouse, m_captureActive, m_rawInputActive);
+        });
+    }
     m_guiStallProbe.setTimerType(Qt::PreciseTimer);
     m_guiStallProbe.setInterval(10);
     connect(&m_guiStallProbe, &QTimer::timeout, this, [this] {
@@ -512,6 +523,7 @@ void StreamVideoItem::requestFrame()
         QMetaObject::invokeMethod(this, &StreamVideoItem::requestFrame, Qt::QueuedConnection);
         return;
     }
+    PiDiagnostics::add(PiDiagnostics::UpdateRequest);
     update();
 }
 
