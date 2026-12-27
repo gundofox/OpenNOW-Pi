@@ -12,6 +12,19 @@ project(OpenNOWQt VERSION 1.0.8 LANGUAGES CXX)
 include(GNUInstallDirs)
 include(cmake/BuildMetadata.cmake)
 
+# A distribution identity, not a performance preset. Ordinary builds retain
+# upstream paths, credentials, updater and install layout.
+option(OPENNOW_PI_FORK "Build the independently installable OpenNOW Pi package" OFF)
+if(OPENNOW_PI_FORK)
+    if(NOT CMAKE_SYSTEM_NAME STREQUAL "Linux" OR NOT OPENNOW_DEBIAN_ARCH STREQUAL "arm64")
+        message(FATAL_ERROR "OPENNOW_PI_FORK currently supports Linux arm64 only")
+    endif()
+    set(OPENNOW_PI_PACKAGE_REVISION "1" CACHE STRING "OpenNOW Pi Debian package revision")
+    if(NOT OPENNOW_PI_PACKAGE_REVISION MATCHES "^[1-9][0-9]*$")
+        message(FATAL_ERROR "OPENNOW_PI_PACKAGE_REVISION must be a positive integer")
+    endif()
+endif()
+
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
@@ -123,6 +136,10 @@ target_compile_definitions(opennow-qt PRIVATE
 )
 set_source_files_properties(src/app/ApplicationStartup.cpp src/core/CoreClient.cpp
     PROPERTIES COMPILE_DEFINITIONS "OPENNOW_VERSION=\"${OPENNOW_BUILD_VERSION}\"")
+
+if(OPENNOW_PI_FORK)
+    target_compile_definitions(opennow-qt PRIVATE OPENNOW_PI_FORK)
+endif()
 
 include(cmake/NativeRuntime.cmake)
 

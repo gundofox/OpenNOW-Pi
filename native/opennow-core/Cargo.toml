@@ -5,6 +5,9 @@ edition = "2024"
 license = "MIT"
 rust-version = "1.88"
 
+[features]
+pi-fork = []
+
 [dependencies]
 aes-gcm = "0.10"
 base64 = "0.22"

@@ -113,7 +113,11 @@ static int runApplicationSession(int argc, char *argv[], QString &restartExecuta
     qputenv("QT_TLS_BACKEND", "schannel");
     QElapsedTimer startupTimer;
     startupTimer.start();
+#ifdef OPENNOW_PI_FORK
+    QGuiApplication::setApplicationName(u"OpenNOW Pi"_s);
+#else
     QGuiApplication::setApplicationName(u"OpenNOW"_s);
+#endif
     QGuiApplication::setOrganizationName(u"OpenCloudGaming"_s);
     QGuiApplication::setOrganizationDomain(u"opennow.app"_s);
     QGuiApplication::setApplicationVersion(QString::fromLatin1(OPENNOW_VERSION));
@@ -169,7 +173,12 @@ static int runApplicationSession(int argc, char *argv[], QString &restartExecuta
     const int flyHighSelfTest = application.arguments().indexOf(u"--flyhigh-selftest"_s);
     if (flyHighSelfTest >= 0 && flyHighSelfTest + 1 < application.arguments().size())
         return FrameGenerationBenchmark::flyHighSelfTest(application.arguments().at(flyHighSelfTest + 1));
+#ifdef OPENNOW_PI_FORK
+    QGuiApplication::setApplicationDisplayName(u"OpenNOW Pi"_s);
+    QGuiApplication::setDesktopFileName(u"io.github.gundofox.OpenNOWPi"_s);
+#else
     QGuiApplication::setDesktopFileName(u"io.github.opencloudgaming.OpenNOW"_s);
+#endif
 #ifndef Q_OS_MACOS
     // On macOS, Cocoa must resolve the bundle's appearance-aware icon.
     QGuiApplication::setWindowIcon(applicationWindowIcon());

@@ -1,0 +1,173 @@
+Distribution: Debian GNU/Linux 13 (trixie)
+Architecture: arm64
+Qt: 6.8.2
+rustc 1.101.0 (4fe83d837 2026-12-22)
+cargo 1.101.0 (6b5fa4792 2026-12-16)
+cmake version 3.31.6
+g++ (Debian 14.2.0-19) 14.2.0
+Ninja: 1.12.1
+SDL3 shared library SHA-256: d54e2bbb07ef4540de355c3c475083c7234a097136fcbf17967cbec55931f48b
+SDL runtime version: 3.2.30
+SDL revision: SDL-3.2.30-release-3.2.30
+SDL video drivers: x11, offscreen, dummy, evdev
+Note: SDL Wayland video support is optional; Qt owns the display.
+SDL audio drivers: pulseaudio, alsa, disk, dummy
+
+Original SDL CMake flags, if a build cache still exists next to the SDK:
+SDL build cache 1 (bool flags only, no paths):
+CMAKE_BUILD_TYPE:STRING=Release
+SDL_ALSA:BOOL=ON
+SDL_ALSA_SHARED:BOOL=ON
+SDL_ARMNEON:BOOL=ON
+SDL_ASAN:BOOL=OFF
+SDL_ASSEMBLY:BOOL=ON
+SDL_AUDIO:BOOL=ON
+SDL_CAMERA:BOOL=ON
+SDL_CCACHE:BOOL=OFF
+SDL_CLANG_TIDY:BOOL=OFF
+SDL_CLOCK_GETTIME:BOOL=ON
+SDL_CPU_ARM32:BOOL=0
+SDL_CPU_ARM64:BOOL=1
+SDL_CPU_ARM64EC:BOOL=0
+SDL_CPU_EMSCRIPTEN:BOOL=0
+SDL_CPU_LOONGARCH64:BOOL=0
+SDL_CPU_POWERPC32:BOOL=0
+SDL_CPU_POWERPC64:BOOL=0
+SDL_CPU_X64:BOOL=0
+SDL_CPU_X86:BOOL=0
+SDL_DBUS:BOOL=ON
+SDL_DEPS_SHARED:BOOL=ON
+SDL_DIALOG:BOOL=ON
+SDL_DISKAUDIO:BOOL=ON
+SDL_DUMMYAUDIO:BOOL=ON
+SDL_DUMMYCAMERA:BOOL=ON
+SDL_DUMMYVIDEO:BOOL=ON
+SDL_EXAMPLES:BOOL=OFF
+SDL_GCC_ATOMICS:BOOL=ON
+SDL_GPU:BOOL=ON
+SDL_GPU_DXVK:BOOL=OFF
+SDL_HAPTIC:BOOL=ON
+SDL_HIDAPI:BOOL=ON
+SDL_HIDAPI_JOYSTICK:BOOL=ON
+SDL_HIDAPI_LIBUSB:BOOL=ON
+SDL_HIDAPI_LIBUSB_SHARED:BOOL=ON
+SDL_IBUS:BOOL=ON
+SDL_INSTALL:BOOL=ON
+SDL_INSTALL_CPACK:BOOL=ON
+SDL_INSTALL_DOCS:BOOL=OFF
+SDL_INSTALL_TESTS:BOOL=OFF
+SDL_JACK:BOOL=ON
+SDL_JACK_SHARED:BOOL=ON
+SDL_JOYSTICK:BOOL=ON
+SDL_KMSDRM:BOOL=ON
+SDL_KMSDRM_SHARED:BOOL=ON
+SDL_LIBC:BOOL=ON
+SDL_LIBICONV:BOOL=OFF
+SDL_LIBUDEV:BOOL=ON
+SDL_LIBURING:BOOL=ON
+SDL_OFFSCREEN:BOOL=ON
+SDL_OPENGL:BOOL=ON
+SDL_OPENGLES:BOOL=ON
+SDL_OPENVR:BOOL=OFF
+SDL_OSS:BOOL=OFF
+SDL_PIPEWIRE:BOOL=ON
+SDL_PIPEWIRE_SHARED:BOOL=ON
+SDL_POWER:BOOL=ON
+SDL_PTHREADS:BOOL=ON
+SDL_PTHREADS_SEM:BOOL=ON
+SDL_PULSEAUDIO:BOOL=ON
+SDL_PULSEAUDIO_SHARED:BOOL=ON
+SDL_RELOCATABLE:BOOL=OFF
+SDL_RENDER:BOOL=ON
+SDL_RENDER_GPU:BOOL=ON
+SDL_RENDER_VULKAN:BOOL=ON
+SDL_ROCKCHIP:BOOL=ON
+SDL_RPATH:BOOL=ON
+SDL_RPI:BOOL=ON
+SDL_SENSOR:BOOL=ON
+SDL_SHARED:BOOL=ON
+SDL_SNDIO:BOOL=ON
+SDL_SNDIO_SHARED:BOOL=ON
+SDL_STATIC:BOOL=OFF
+SDL_SYSTEM_ICONV:BOOL=ON
+SDL_TEST_LIBRARY:BOOL=OFF
+SDL_UNINSTALL:BOOL=ON
+SDL_VIDEO:BOOL=ON
+SDL_VIRTUAL_JOYSTICK:BOOL=ON
+SDL_VULKAN:BOOL=ON
+SDL_WAYLAND:BOOL=ON
+SDL_WAYLAND_LIBDECOR:BOOL=ON
+SDL_WAYLAND_LIBDECOR_SHARED:BOOL=ON
+SDL_WAYLAND_SHARED:BOOL=ON
+SDL_WERROR:BOOL=OFF
+SDL_X11:BOOL=ON
+SDL_X11_SHARED:BOOL=ON
+SDL_X11_XCURSOR:BOOL=ON
+SDL_X11_XDBE:BOOL=ON
+SDL_X11_XFIXES:BOOL=ON
+SDL_X11_XINPUT:BOOL=ON
+SDL_X11_XRANDR:BOOL=ON
+SDL_X11_XSCRNSAVER:BOOL=ON
+SDL_X11_XSHAPE:BOOL=ON
+SDL_X11_XSYNC:BOOL=ON
+
+Dependency versions observed on the tested system (not automatic downgrade pins):
+build-essential	 12.12
+git	 1:2.47.3-0+deb13u1
+cmake	 3.31.6-2
+ninja-build	 1.12.1-1+b1
+pkg-config	 1.8.1-4
+clang	 1:19.0-63
+libclang-dev	 1:19.0-63
+nasm	 2.16.03-1
+dpkg-dev	 1.22.22
+binutils	 2.44-3
+python3	 3.13.5-1
+curl	 8.14.1-2+deb13u7
+ca-certificates	 20250419+deb13u1
+rustup	 1.27.1-3+b1
+qt6-base-dev	 6.8.2+dfsg-9+deb13u2
+qt6-base-private-dev	 6.8.2+dfsg-9+deb13u2
+qt6-declarative-dev	 6.8.2+dfsg-7
+qt6-declarative-private-dev	 6.8.2+dfsg-7
+qt6-multimedia-dev	 6.8.2-8
+qt6-shadertools-dev	 6.8.2-3
+qt6-shader-baker	 6.8.2-3
+qt6-wayland	 6.8.2-4
+qt6-svg-plugins	 6.8.2-3
+qml6-module-qtquick	 6.8.2+dfsg-7
+qml6-module-qtquick-controls	 6.8.2+dfsg-7
+qml6-module-qtquick-templates	 6.8.2+dfsg-7
+qml6-module-qtquick-dialogs	 6.8.2+dfsg-7
+qml6-module-qtquick-effects	 6.8.2+dfsg-7
+qml6-module-qtquick-layouts	 6.8.2+dfsg-7
+qml6-module-qtquick-shapes	 6.8.2+dfsg-7
+qml6-module-qtquick-window	 6.8.2+dfsg-7
+qml6-module-qtqml-workerscript	 6.8.2+dfsg-7
+qml6-module-qtmultimedia	 6.8.2-8
+libwayland-dev	 1.24.0-2~bpo13+1~rpt1
+wayland-protocols	 1.47-1~bpo13+1~rpt1
+libdrm-dev	 2.4.134-3~bpo13+1+rpt1
+libva-dev	 2.22.0-3
+libudev-dev	 257.13-1~deb13u1
+libvulkan-dev	 1.4.309.0-1
+libdbus-1-dev	 1.16.6-0+deb13u1
+libsecret-1-dev	 0.21.7-1
+libasound2-dev	 1.2.14-1+rpt1+deb13u1
+libpulse-dev	 17.0+dfsg1-2+rpt1
+libx11-dev	 2:1.8.12-1
+libxi-dev	 2:1.8.2-1
+libxcursor-dev	 1:1.2.3-1
+libxext-dev	 2:1.3.4-1+b3
+libxfixes-dev	 1:6.0.0-2+b4
+libxrandr-dev	 2:1.5.4-1+b3
+libxrender-dev	 1:0.9.12-1
+libxss-dev	 1:1.2.3-1+b3
+libxkbcommon-dev	 1.13.1-1~bpo13+1+rpt1
+libegl-dev	not installed
+libgl-dev	 1.7.0-1+b2
+libgles-dev	not installed
+libgbm-dev	not installed
+libpipewire-0.3-dev	not installed
+libdecor-0-dev	not installed
+libusb-1.0-0-dev	not installed

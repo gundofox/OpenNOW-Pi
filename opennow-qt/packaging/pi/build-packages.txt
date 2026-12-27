@@ -1,0 +1,62 @@
+# Raspberry Pi OS 64-bit / Debian 13 Trixie development requirements.
+# Core, CMake, compiler and native media SDK
+build-essential
+git
+cmake
+ninja-build
+pkg-config
+clang
+libclang-dev
+nasm
+dpkg-dev
+binutils
+python3
+curl
+ca-certificates
+rustup
+qt6-base-dev
+qt6-base-private-dev
+qt6-declarative-dev
+qt6-declarative-private-dev
+qt6-multimedia-dev
+qt6-shadertools-dev
+qt6-shader-baker
+qt6-wayland
+qt6-svg-plugins
+qml6-module-qtquick
+qml6-module-qtquick-controls
+qml6-module-qtquick-templates
+qml6-module-qtquick-dialogs
+qml6-module-qtquick-effects
+qml6-module-qtquick-layouts
+qml6-module-qtquick-shapes
+qml6-module-qtquick-window
+qml6-module-qtqml-workerscript
+qml6-module-qtmultimedia
+libwayland-dev
+wayland-protocols
+libdrm-dev
+libva-dev
+libudev-dev
+libvulkan-dev
+libdbus-1-dev
+libsecret-1-dev
+# SDL 3.2.30 Linux drivers: build against Wayland, X11, audio, input, EGL/GL.
+libasound2-dev
+libpulse-dev
+libx11-dev
+libxi-dev
+libxcursor-dev
+libxext-dev
+libxfixes-dev
+libxrandr-dev
+libxrender-dev
+libxss-dev
+libxkbcommon-dev
+# Not installed on tested Pi: libegl-dev
+libgl-dev
+# Not installed on tested Pi: libgles-dev
+# Not installed on tested Pi: libgbm-dev
+# Not installed on tested Pi: libpipewire-0.3-dev
+# Not installed on tested Pi: libdecor-0-dev
+# Not installed on tested Pi: libusb-1.0-0-dev

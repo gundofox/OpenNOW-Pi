@@ -1,0 +1,10 @@
+#!/bin/sh
+set -eu
+# Resolve relative to this launcher so the Debian package can be tested after
+# dpkg-deb -x, without installing or using a developer build directory.
+launcher=$(readlink -f -- "$0")
+prefix=$(dirname -- "$(dirname -- "$launcher")")
+if [ "${XDG_SESSION_TYPE:-}" = wayland ] && [ -z "${QT_QPA_PLATFORM:-}" ]; then
+    export QT_QPA_PLATFORM=wayland
+fi
+exec "$prefix/lib/opennow-pi/opennow-qt" "$@"

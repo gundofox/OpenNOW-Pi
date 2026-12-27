@@ -134,7 +134,11 @@ impl UpdaterService {
             state: Mutex::new(State {
                 status,
                 available_version: None,
-                release_url: None,
+                release_url: if cfg!(feature = "pi-fork") {
+                    Some("https://github.com/gundofox/OpenNOW-Pi/releases".to_owned())
+                } else {
+                    None
+                },
                 notes_version: None,
                 notes: None,
                 message,
@@ -572,6 +576,8 @@ fn state_json(state: &State) -> Value {
         "installVersion": state.transaction.as_ref().map(|transaction| &transaction.version),
         "updateSource": if state.status != "unsupported" {
             "github-releases"
+        } else if cfg!(feature = "pi-fork") {
+            "pi-package"
         } else if cfg!(target_os = "freebsd") {
             "freebsd-package"
         } else {

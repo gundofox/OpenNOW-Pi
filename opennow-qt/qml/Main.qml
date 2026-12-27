@@ -20,7 +20,7 @@ ApplicationWindow {
     visible: true
     visibility: ApplicationWindow.Windowed
     color: "black"
-    title: qsTr("OpenNOW")
+    title: Qt.application.name === "OpenNOW Pi" ? Qt.application.name : qsTr("OpenNOW")
     WindowTheme {
         id: windowTheme
         targetWindow: window

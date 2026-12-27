@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=OpenNOW Pi
+Comment=GeForce NOW client with optional Raspberry Pi performance settings
+Exec=opennow-pi
+Icon=io.github.gundofox.OpenNOWPi
+Terminal=false
+Categories=Game;Network;
+Keywords=GeForce;cloud;gaming;controller;Raspberry Pi;
+StartupNotify=true
+StartupWMClass=OpenNOW Pi

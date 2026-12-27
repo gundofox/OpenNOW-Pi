@@ -24,9 +24,13 @@ inline QString coreDiagnosticsDataRoot()
         const auto base = QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation);
 #endif
         if (base.isEmpty()) return {};
+#ifdef OPENNOW_PI_FORK
+        primary = QDir(base).filePath(QStringLiteral("OpenNOW-Pi"));
+#else
         primary = QDir(base).filePath(QStringLiteral("OpenNOW"));
+#endif
     }
-#ifdef Q_OS_LINUX
+#if defined(Q_OS_LINUX) && !defined(OPENNOW_PI_FORK)
     // The core still uses an existing lowercase data directory when the
     // current path is absent. Select it before Qt's log sink creates a new root.
     if (!QFileInfo::exists(primary)) {

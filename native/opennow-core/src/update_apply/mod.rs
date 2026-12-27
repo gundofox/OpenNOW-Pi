@@ -158,7 +158,9 @@ pub(super) fn windows_update_package_extension(
 }
 
 pub fn external_update_message() -> Option<&'static str> {
-    if cfg!(target_os = "freebsd") {
+    if cfg!(feature = "pi-fork") {
+        Some("OpenNOW Pi is updated using its own Debian packages. Get new releases from https://github.com/gundofox/OpenNOW-Pi/releases. In-app updates are disabled.")
+    } else if cfg!(target_os = "freebsd") {
         // FreeBSD installs come from pkg(8) or the ports tree, and releases publish no
         // FreeBSD package, so there is no verified in-place update path to offer.
         Some(

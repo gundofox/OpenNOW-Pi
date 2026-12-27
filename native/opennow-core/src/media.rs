@@ -21,7 +21,7 @@ impl MediaService {
         let Some(root) = pictures_directory() else {
             return Ok(Self { root: None });
         };
-        let root = root.join("OpenNOW");
+        let root = root.join(if cfg!(feature = "pi-fork") { "OpenNOW-Pi" } else { "OpenNOW" });
         fs::create_dir_all(root.join("Screenshots"))?;
         fs::create_dir_all(root.join("Recordings"))?;
         Ok(Self { root: Some(root) })

@@ -11,9 +11,17 @@ use std::sync::Mutex;
 mod encrypted_secret_store;
 mod json_secret_store;
 
-const SERVICE_NAME: &str = "app.opennow.auth";
+const SERVICE_NAME: &str = if cfg!(feature = "pi-fork") {
+    "app.opennow.pi.auth"
+} else {
+    "app.opennow.auth"
+};
 #[cfg(windows)]
-const KEY_SERVICE_NAME: &str = "app.opennow.auth.session-keys";
+const KEY_SERVICE_NAME: &str = if cfg!(feature = "pi-fork") {
+    "app.opennow.pi.auth.session-keys"
+} else {
+    "app.opennow.auth.session-keys"
+};
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]

@@ -1,7 +1,11 @@
 use crate::push::PushError;
 use crate::push::registration::Registration;
 
-const PUSH_SERVICE_NAME: &str = "app.opennow.push";
+const PUSH_SERVICE_NAME: &str = if cfg!(feature = "pi-fork") {
+    "app.opennow.pi.push"
+} else {
+    "app.opennow.push"
+};
 
 pub trait PushStateStore: Send + Sync {
     fn load(&self, account: &str) -> Result<Option<Registration>, PushError>;

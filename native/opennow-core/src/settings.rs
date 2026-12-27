@@ -1383,16 +1383,22 @@ fn default_data_dir() -> PathBuf {
     if let Some(path) = env::var_os("HOME") {
         return PathBuf::from(path).join("Library/Application Support/OpenNOW");
     }
+    let directory = if cfg!(feature = "pi-fork") { "OpenNOW-Pi" } else { "OpenNOW" };
     if let Some(path) = env::var_os("XDG_CONFIG_HOME") {
-        return PathBuf::from(path).join("OpenNOW");
+        return PathBuf::from(path).join(directory);
     }
     env::var_os("HOME")
         .map(PathBuf::from)
         .unwrap_or_else(|| PathBuf::from("."))
-        .join(".config/OpenNOW")
+        .join(".config")
+        .join(directory)
 }
 
 fn legacy_data_dirs(primary: &Path) -> Vec<PathBuf> {
+    // Do not auto-migrate the official client's legacy profile into the fork.
+    if cfg!(feature = "pi-fork") {
+        return Vec::new();
+    }
     #[cfg(target_os = "linux")]
     {
         let mut candidates = Vec::new();

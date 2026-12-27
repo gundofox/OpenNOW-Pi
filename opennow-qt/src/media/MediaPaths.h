@@ -17,11 +17,19 @@ inline QString mediaPicturesRoot()
 inline QString mediaScreenshotsDirectory()
 {
     const auto root = mediaPicturesRoot();
+#ifdef OPENNOW_PI_FORK
+    return root.isEmpty() ? QString{} : QDir(root).filePath(QStringLiteral("OpenNOW-Pi/Screenshots"));
+#else
     return root.isEmpty() ? QString{} : QDir(root).filePath(QStringLiteral("OpenNOW/Screenshots"));
+#endif
 }
 
 inline QString mediaRecordingsDirectory()
 {
     const auto root = mediaPicturesRoot();
+#ifdef OPENNOW_PI_FORK
+    return root.isEmpty() ? QString{} : QDir(root).filePath(QStringLiteral("OpenNOW-Pi/Recordings"));
+#else
     return root.isEmpty() ? QString{} : QDir(root).filePath(QStringLiteral("OpenNOW/Recordings"));
+#endif
 }

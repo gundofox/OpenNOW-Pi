@@ -19,6 +19,10 @@ if(OPENNOW_RUST_TARGET)
     set(OPENNOW_CORE_ARTIFACT_ROOT
         "${OPENNOW_CORE_TARGET_DIR}/${OPENNOW_RUST_TARGET}")
 endif()
+set(OPENNOW_CORE_FEATURE_ARGS)
+if(OPENNOW_PI_FORK)
+    list(APPEND OPENNOW_CORE_FEATURE_ARGS --features pi-fork)
+endif()
 add_custom_target(opennow-core ALL
     COMMAND "${CMAKE_COMMAND}" -E env
             "OPENNOW_UPDATE_ED25519_PUBLIC_KEY=${OPENNOW_UPDATE_ED25519_PUBLIC_KEY}"
@@ -28,6 +32,7 @@ add_custom_target(opennow-core ALL
             --target-dir "${OPENNOW_CORE_TARGET_DIR}"
             --bin opennow-core
             --bin opennow-acceptance-verify
+            ${OPENNOW_CORE_FEATURE_ARGS}
             ${OPENNOW_RUST_TARGET_ARGS}
             $<$<CONFIG:Release>:--release>
     COMMAND "${CMAKE_COMMAND}" -E copy_if_different

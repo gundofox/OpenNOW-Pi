@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.gundofox.OpenNOWPi</id>
+  <name>OpenNOW Pi</name>
+  <summary>OpenNOW with optional Raspberry Pi performance settings</summary>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>MIT</project_license>
+  <description>
+    <p>An independent community fork of OpenNOW for Raspberry Pi 5, using the Qt/native streaming stack.</p>
+    <p>Includes configurable Wayland mouse and video presentation options. Install updates using new OpenNOW Pi Debian packages.</p>
+  </description>
+  <launchable type="desktop-id">io.github.gundofox.OpenNOWPi.desktop</launchable>
+  <url type="homepage">https://github.com/gundofox/OpenNOW-Pi</url>
+  <provides><binary>opennow-pi</binary></provides>
+</component>
