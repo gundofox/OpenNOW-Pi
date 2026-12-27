@@ -7,4 +7,10 @@ prefix=$(dirname -- "$(dirname -- "$launcher")")
 if [ "${XDG_SESSION_TYPE:-}" = wayland ] && [ -z "${QT_QPA_PLATFORM:-}" ]; then
     export QT_QPA_PLATFORM=wayland
 fi
+# Qt 6.8.2 on the clean Trixie image could not find the unversioned
+# Vulkan loader name. libvulkan1 supplies this versioned runtime library.
+# Respect an explicit caller-provided Vulkan library.
+if [ -z "${QT_VULKAN_LIB:-}" ] && [ -r /usr/lib/aarch64-linux-gnu/libvulkan.so.1 ]; then
+    export QT_VULKAN_LIB=/usr/lib/aarch64-linux-gnu/libvulkan.so.1
+fi
 exec "$prefix/lib/opennow-pi/opennow-qt" "$@"

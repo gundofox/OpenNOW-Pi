@@ -6,7 +6,7 @@ src="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../.." && pwd -P)"
 sdk="$(realpath -- "${OPENNOW_PI_SDL_SDK:-$HOME/opennow-pi-diag-sdk/sdl3}")"
 build="$src/build/pi-release"
 out="${OPENNOW_PI_PACKAGE_OUT:-$HOME/Downloads}"
-revision="${OPENNOW_PI_PACKAGE_REVISION:-1}"
+revision="${OPENNOW_PI_PACKAGE_REVISION:-2}"
 jobs="${OPENNOW_PI_BUILD_JOBS:-4}"
 for cmd in git cmake cpack ninja cargo python3 dpkg dpkg-deb dpkg-shlibdeps readelf ldd sha256sum; do
     command -v "$cmd" >/dev/null || { echo "Missing tool: $cmd"; exit 1; }

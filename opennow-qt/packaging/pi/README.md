@@ -48,15 +48,37 @@ bash opennow-qt/packaging/pi/build-pi-deb.sh
 # Optional: explicitly supply a public maintainer, package revision, SDK,
 # output directory or build concurrency.
 # OPENNOW_PI_MAINTAINER="Your Name <your-public-email>" \
-# OPENNOW_PI_PACKAGE_REVISION=2 bash opennow-qt/packaging/pi/build-pi-deb.sh
+# OPENNOW_PI_PACKAGE_REVISION=3 bash opennow-qt/packaging/pi/build-pi-deb.sh
 ```
 
-Default package: `~/Downloads/opennow-pi_1.0.8-pi.1_arm64.deb` (and a
+Default package: `~/Downloads/opennow-pi_1.0.8-pi.2_arm64.deb` (and a
 SHA-256 file). The application/core protocol and version retain upstream
 1.0.8; the Debian revision distinguishes builds of the fork. This recipe
 uses the distribution Qt 6.8/private ABI and bundles the tested SDL3 library
 as a private runtime dependency. It is intended for the Raspberry Pi OS /
 Debian 13 ARM64 environment, not an arbitrary Linux distribution.
+
+### Launcher-only pi.2 hotfix
+
+The clean Trixie test found that Qt could not open the unversioned Vulkan
+loader name. The installed `libvulkan1` package supplies
+`/usr/lib/aarch64-linux-gnu/libvulkan.so.1`; setting `QT_VULKAN_LIB` to that
+path resolved startup. Login, hardware decode and optimised gameplay then
+passed on the clean Pi. The updated launcher uses that runtime library by
+default while respecting a caller's explicit nonempty override. No Vulkan
+development package is required.
+
+For this particular point release only, the verified **pi.1** binary package
+can be respun without a compiler:
+
+```bash
+python3 opennow-qt/packaging/pi/repack-pi1-to-pi2.py /path/to/opennow-pi_1.0.8-pi.1_arm64.deb
+```
+
+The script pins the original release's SHA-256, changes only its launcher,
+Debian version and file-checksum metadata, and verifies that all other
+payload files are byte-for-byte unchanged. A normal full rebuild at the
+pi.2 source tag includes the same launcher fix.
 
 The verification script inspects the Debian package and compares file paths
 against the installed official package, checks ELF architecture and dynamic
@@ -72,7 +94,7 @@ Close the original OpenNOW and any development clients normally using their
 UI. Extract into a temporary directory, then start the package:
 
 ```bash
-deb="$HOME/Downloads/opennow-pi_1.0.8-pi.1_arm64.deb"
+deb="$HOME/Downloads/opennow-pi_1.0.8-pi.2_arm64.deb"
 testdir="$(mktemp -d)"
 dpkg-deb -x "$deb" "$testdir"
 "$testdir/usr/bin/opennow-pi"
